@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
+      - "screen-shot/**"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
+      - "screen-shot/**"
+
+jobs:
+  backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Type check (mypy)
+        run: uv run mypy . --ignore-missing-imports
+        continue-on-error: true
+
+      - name: Run tests with coverage
+        run: uv run python -m pytest -v --cov --cov-fail-under=80
+        env:
+          SUPABASE_URL: "https://fake.supabase.co"
+          SUPABASE_ANON_KEY: "fake-key"
+          OPENAI_API_KEY: "fake-key"
+
+      - name: Security scan (pip-audit)
+        run: uv run pip-audit
+        continue-on-error: true
+
+  frontend:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check & Build
+        run: pnpm build
+
+      - name: Security scan (pnpm audit)
+        run: pnpm audit --audit-level=high
+        continue-on-error: true

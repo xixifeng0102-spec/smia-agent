@@ -1,0 +1,63 @@
+# Sends update email to all users when a production deployment succeeds.
+name: Notify Users on Deploy
+
+on:
+  workflow_run:
+    workflows: ["Deploy Backend"]
+    types: [completed]
+
+jobs:
+  notify:
+    name: Send Update Email
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    steps:
+      - name: Wait for Vercel frontend deploy
+        run: |
+          echo "Waiting for Vercel to finish deploying frontend..."
+          sleep 60
+
+      - name: Get commits since last notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Get the previous commit before this push
+          PREV_SHA=$(gh api "/repos/${REPO}/commits?sha=${CURRENT_SHA}&per_page=2" --jq '.[1].sha')
+          echo "Comparing ${PREV_SHA:0:7}...${CURRENT_SHA:0:7}"
+          gh api "/repos/${REPO}/compare/${PREV_SHA}...${CURRENT_SHA}" \
+            --jq '{commits: [.commits[] | {id: .sha, message: (.commit.message // ""), author: (.commit.author.name // "unknown"), url: (.html_url // "")}]}' \
+            > /tmp/payload.json
+
+      - name: Send notification to backend
+        uses: actions/github-script@v7
+        env:
+          API_URL: ${{ secrets.SMIA_API_URL }}
+          INTERNAL_SECRET: ${{ secrets.INTERNAL_SECRET }}
+        with:
+          script: |
+            const fs = require('fs');
+            const payload = fs.readFileSync('/tmp/payload.json', 'utf8');
+
+            const baseUrl = process.env.API_URL.replace(/\/+$/, '');
+            const url = `${baseUrl}/api/internal/notify-update`;
+            console.log(`Sending ${JSON.parse(payload).commits.length} commits to ${url}`);
+
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-internal-secret': process.env.INTERNAL_SECRET,
+              },
+              body: payload,
+            });
+
+            const body = await response.json();
+            console.log(`HTTP ${response.status}:`, JSON.stringify(body, null, 2));
+
+            if (!response.ok) {
+              core.setFailed(`API returned ${response.status}`);
+            }

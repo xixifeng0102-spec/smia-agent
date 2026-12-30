@@ -1,0 +1,31 @@
+# SmIA Progress Tracker — Expand Data Sources + Multi-Topic Digests
+# Updated: 2026-03-08
+
+## Current State
+All code complete on branch `expand-data-sources`. DB migration pending.
+
+## What Was Done
+- Part A: 7 new crawlers (HN, Dev.to, Stack Exchange, Guardian, News RSS, Tavily, Currents)
+- Part A: 7 new PydanticAI tools with rich docstrings for LLM tool selection
+- Part A: Agent system prompt with topic-based tool selection strategy (9 tools total)
+- Part B: Topic config (ai, geopolitics, climate, health) with per-topic categories
+- Part B: Collector factory (SIMPLE + PARAMETERIZED split pattern)
+- Part B: 3 new collectors (Guardian, HackerNews, Currents) + parameterized RSS
+- Part B: Dynamic digest agent creation per topic (_create_digest_agent)
+- Part B: Topic-aware digest pipeline (service, routes, cache)
+- Part B: Frontend topic switcher tabs on Digest + History pages
+- Part B: Dynamic KanbanBoard categories
+- Part B: Telegram commands (/digest_geo, /digest_climate, /digest_health)
+- Critical fixes: F1 (TopDiscussion.source→str), F2 (CategoryType→str), F3 (topic field), F5 (API keys), B9 (configurable models)
+
+## What's Next
+1. **Apply DB migration** via Supabase MCP: run api/migrations/003_add_digest_topics.sql
+   - Also cleanup: DELETE FROM daily_digests WHERE digest_date = '2026-01-01';
+2. **Optional**: Write tests for new tools (Step 6/A6)
+3. End-to-end testing after migration
+
+## Plan
+docs/plans/wild-leaping-cat.md (also ~/.claude/plans/wild-leaping-cat.md)
+
+## Blockers
+- Supabase MCP was not available in previous session; user has now enabled it

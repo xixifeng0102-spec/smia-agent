@@ -1,0 +1,6 @@
+api/uv.lock
+api/pyproject.toml
+api/tests/
+__pycache__
+*.pyc
+.pytest_cache

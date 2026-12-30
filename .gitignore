@@ -1,0 +1,54 @@
+# Environment
+local.env
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build outputs
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Vercel
+.vercel/
+
+# Screenshots
+screen-shot/
+
+# Playwright MCP
+.playwright-mcp/
+
+# Quality gate reports
+.claude/quality-gate.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+*.egg-info/
+dist/
+build/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs
+*.log
+YARS.log
+
+# Error notes
+docs/errors/
+
+# Claude project setting
+.claude/
